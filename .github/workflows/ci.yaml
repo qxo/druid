@@ -11,14 +11,23 @@ on:
     paths-ignore:
       - 'docs/**'
       - '**.md'
-
+  workflow_dispatch:
+    inputs:
+      buildArgs:
+        description: 'buildArgs ie: -X -DLOG_LEVEL=ERROR'
+        required: false
+        default: ''
+      javaVersion:
+        description: ''
+        required: false
+        default: '[ 8, 11, 17, 21]'
 jobs:
   test:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
         os: [ ubuntu-latest ]
-        java: [ 8, 11, 17, 21 ]
+        java: ${{ github.event.inputs.javaVersion  || '[ 8, 11, 17, 21 ]' }}  #[ 8, 11, 17, 21 ]
       fail-fast: false
       max-parallel: 16
     name: Test JDK ${{ matrix.java }}, ${{ matrix.os }}
@@ -33,12 +42,12 @@ jobs:
           cache: 'maven'
           cache-dependency-path: | # optional
             pom.xml
-      - name: Build with Maven if test jdk8
+      - name: Build with Maven if test jdk8/11
         if: ${{ matrix.java == '8' || matrix.java == '11'}}
-        run: ./mvnw -Pgen-javadoc clean package -B
+        run: ./mvnw -Pgen-javadoc clean package -B ${{ github.event.inputs.buildArgs }}
       - name: Build with Maven if test jdk17
         if: ${{ matrix.java == '17' || matrix.java == '21' }}
-        run: ./mvnw -Penable-for-jdk17+,gen-code-cov clean package -B
+        run: ./mvnw -Penable-for-jdk17+,gen-code-cov clean package -B ${{ github.event.inputs.buildArgs }}
       - name: "Codecov if test jdk17"
         if: ${{ matrix.java == '17' }}
         uses: codecov/codecov-action@v3.1.5
